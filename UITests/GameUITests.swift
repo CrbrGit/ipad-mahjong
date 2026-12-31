@@ -35,6 +35,7 @@ final class GameUITests: Driver {
         }
         XCTAssert(element(app, "finish-message").waitForExistence(timeout: 15))
         keep("won")
+        keepShow("won-show")
         tap(app, "done")
         pages(app, "Results", "Settings", shot: "en")
     }
