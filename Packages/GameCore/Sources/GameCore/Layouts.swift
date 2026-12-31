@@ -11,12 +11,16 @@ public struct Layout: Identifiable, Sendable {
 
     fileprivate init(id: String, blocks: [Block]) {
         self.id = id
-        let places = blocks.flatMap { block in
-            (0..<block.width * block.height).map { Place(x: Int(2 * block.x) + 2 * ($0 % block.width), y: Int(2 * block.y) + 2 * ($0 / block.width), z: block.z) }
-        }.sorted { ($0.z, $0.y, $0.x) < ($1.z, $1.y, $1.x) }
-        self.places = places
+        var places: [Place] = []
+        for block in blocks {
+            let left = Int(2 * block.x), top = Int(2 * block.y)
+            for row in 0..<block.height { for column in 0..<block.width { places.append(Place(x: left + 2 * column, y: top + 2 * row, z: block.z)) } }
+        }
+        places.sort { (a: Place, b: Place) -> Bool in (a.z, a.y, a.x) < (b.z, b.y, b.x) }
+        let all = places
+        self.places = all
         func near(_ test: (Place, Place) -> Bool) -> [[Int]] {
-            places.map { (a: Place) -> [Int] in places.indices.filter { (i: Int) -> Bool in abs(a.y - places[i].y) < 2 && test(a, places[i]) } }
+            all.map { (a: Place) -> [Int] in all.indices.filter { (i: Int) -> Bool in abs(a.y - all[i].y) < 2 && test(a, all[i]) } }
         }
         above = near { (a: Place, b: Place) -> Bool in b.z > a.z && abs(a.x - b.x) < 2 }
         left = near { (a: Place, b: Place) -> Bool in b.z == a.z && b.x == a.x - 2 }
