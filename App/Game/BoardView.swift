@@ -20,7 +20,7 @@ final class BoardState {
         guard !session.isOver else { return }
         guard session.game.isFree(i) else { (refused, refusals) = (i, refusals + 1); return }
         guard let first = chosen, first != i, session.game.matches(first, i) else { chosen = chosen == i ? nil : i; return }
-        withAnimation(.easeOut(duration: 0.28)) {
+        animate(.easeOut(duration: 0.4)) {
             chosen = nil
             hinted = []
             _ = session.game.remove(first, i)
@@ -28,7 +28,7 @@ final class BoardState {
         Sounds.play(.snap)
         session.changed()
         Task {
-            try? await Task.sleep(for: .seconds(0.4))
+            try? await Task.sleep(for: .seconds(0.5))
             if session.game.isWon {
                 session.complete("You cleared all \(session.game.there.count) tiles.", figures: [(session.game.there.count.formatted(), "Tiles"), (session.game.hints.formatted(), "Hints")])
             } else { check(session) }
@@ -40,12 +40,12 @@ final class BoardState {
     func shuffle(_ session: Session) {
         guard !session.isOver else { return }
         chosen = nil
-        let done = withAnimation(.easeInOut(duration: 0.4)) { session.game.shuffle() }
+        let done = animate(.easeInOut(duration: 0.4)) { session.game.shuffle() }
         if done { session.changed() } else { isHopeless = true }
     }
     /// To the last position with a choice.
     fileprivate func back(_ session: Session) {
-        withAnimation(.easeOut(duration: 0.28)) { repeat { if !session.game.undo() { break } } while session.game.pairCount < 2 && session.game.canUndo }
+        animate(.easeOut(duration: 0.4)) { repeat { if !session.game.undo() { break } } while session.game.pairCount < 2 && session.game.canUndo }
         session.changed()
     }
     func hint(_ session: Session) {
@@ -125,7 +125,8 @@ struct BoardView: View {
             .accessibilityIdentifier("tile-\(i)")
             .accessibilityHidden(!isFree)
             .offset(x: places.corners[i].x, y: places.corners[i].y)
-            .transition(.scale(scale: 1.25).combined(with: .opacity))
+            // Around its own middle: the tile was only shifted to its place.
+            .transition(.scale(scale: 1.25, anchor: UnitPoint(x: places.corners[i].x / places.width + 0.5, y: places.corners[i].y / places.height + 0.5)).combined(with: .opacity))
             .zIndex(Double(i))
     }
 }
